@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>شركة رزان اللوجستية - إدارة السلف 🛡️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Tajawal', sans-serif; 
+            background-color: #f1f5f9; 
+            scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card { background: white; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); transition: all 0.3s ease; }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: white; transition: all 0.3s; }
+        .btn-primary:active { transform: scale(0.98); }
+        .hidden { display: none !important; }
+        .status-badge { padding: 4px 12px; border-radius: 99px; font-size: 10px; font-weight: bold; }
+        .aging-critical { border-right: 6px solid #ef4444; } 
+        .aging-warning { border-right: 6px solid #f59e0b; }  
+        .aging-safe { border-right: 6px solid #10b981; }     
+        .aging-card-active { border: 2px solid #4f46e5 !important; ring: 4px; ring-color: #4f46e5/20; }
+        input, select, button { font-size: 16px !important; }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة التحميل -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white z-[100] flex items-center justify-center">
+        <div class="flex flex-col items-center gap-4">
+            <div class="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <div class="font-black text-indigo-600 text-xl tracking-widest">RAZAN LOGISTICS</div>
+            <p id="loadingStatus" class="text-xs text-slate-400">جاري تهيئة النظام...</p>
+        </div>
+    </div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginScreen" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
+        <div class="card w-full max-w-md p-8 border-t-8 border-indigo-600 text-center">
+            <div class="mb-6">
+                <span class="block text-indigo-600 font-black text-sm mb-1">إدارة السلف</span>
+                <h1 class="text-2xl font-black text-slate-800">شركة رزان اللوجستية</h1>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4 text-right">
+                <input type="text" id="loginUser" placeholder="اسم المستخدم" required class="w-full border p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 font-bold">
+                <input type="password" id="loginPass" placeholder="كلمة المرور" required class="w-full border p-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 font-bold">
+                <button type="submit" class="w-full btn-primary py-4 rounded-xl font-black text-lg shadow-lg">دخول للنظام</button>
+                <p id="loginError" class="text-rose-500 text-center text-xs font-bold hidden mt-2">بيانات الدخول غير صحيحة!</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="appScreen" class="hidden min-h-screen pb-24">
+        <nav class="bg-white/80 backdrop-blur-md border-b px-4 py-3 flex justify-between items-center sticky top-0 z-40">
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-600 text-white w-10 h-10 flex items-center justify-center rounded-xl font-black">RZ</div>
+                <h2 class="font-black text-slate-800">رزان</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-left border-r pr-3 border-slate-200">
+                    <p id="userNameDisplay" class="text-xs font-black text-slate-800"></p>
+                    <span id="userRoleDisplay" class="text-[8px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500 font-bold uppercase"></span>
+                </div>
+                <button onclick="handleLogout()" class="text-xl">🚪</button>
+            </div>
+        </nav>
+
+        <div class="max-w-6xl mx-auto p-4 md:p-8">
+            <div class="mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-black text-slate-800 text-sm">📅 تحليل الأعمار</h3>
+                    <button id="clearAgingFilter" onclick="filterByAging(null)" class="hidden text-[10px] font-bold text-rose-600 bg-white border border-rose-100 px-3 py-1 rounded-full">✕ إلغاء</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div id="cardSafe" onclick="filterByAging('safe')" class="cursor-pointer card p-4 bg-emerald-50/50 border-r-4 border-emerald-500">
+                        <p class="text-[9px] font-bold text-emerald-600 uppercase">ديون حديثة</p>
+                        <h4 id="agingSafeVal" class="text-lg font-black text-emerald-700">0 ريال</h4>
+                    </div>
+                    <div id="cardWarning" onclick="filterByAging('warning')" class="cursor-pointer card p-4 bg-amber-50/50 border-r-4 border-amber-500">
+                        <p class="text-[9px] font-bold text-amber-600 uppercase">متوسطة (30-60)</p>
+                        <h4 id="agingWarningVal" class="text-lg font-black text-amber-700">0 ريال</h4>
+                    </div>
+                    <div id="cardCritical" onclick="filterByAging('critical')" class="cursor-pointer card p-4 bg-rose-50/50 border-r-4 border-rose-500">
+                        <p class="text-[9px] font-bold text-rose-600 uppercase">متأخرة (> 60)</p>
+                        <h4 id="agingCriticalVal" class="text-lg font-black text-rose-700">0 ريال</h4>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+                <div class="card p-4 border-b-4 border-rose-500">
+                    <p class="text-[9px] font-bold text-slate-400">إجمالي المديونية</p>
+                    <h3 id="totalBal" class="text-xl font-black text-rose-600">0</h3>
+                </div>
+                <div class="card p-4 border-b-4 border-indigo-500">
+                    <p class="text-[9px] font-bold text-slate-400">المناديب</p>
+                    <h3 id="totalC" class="text-xl font-black text-indigo-600">0</h3>
+                </div>
+                <div class="card p-4 border-b-4 border-emerald-500">
+                    <p class="text-[9px] font-bold text-slate-400">عمليات اليوم</p>
+                    <h3 id="todayOps" class="text-xl font-black text-emerald-600">0</h3>
+                </div>
+                <div class="card p-4 border-b-4 border-amber-500">
+                    <p class="text-[9px] font-bold text-slate-400">تحصيل اليوم</p>
+                    <h3 id="todayCollection" class="text-xl font-black text-amber-600">0</h3>
+                </div>
+            </div>
+
+            <div class="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-md border-t md:static md:bg-transparent md:border-0 md:p-0 flex gap-2 mb-8 z-40">
+                <button onclick="openAction('loan')" class="flex-1 bg-rose-600 text-white py-3 rounded-xl font-black shadow-lg">➕ سلفة</button>
+                <button onclick="openAction('pay')" class="flex-1 bg-emerald-600 text-white py-3 rounded-xl font-black shadow-lg">➖ سداد</button>
+                <button onclick="toggleModal('courierModal')" class="flex-1 bg-slate-800 text-white py-3 rounded-xl font-black shadow-lg">👤 مندوب</button>
+            </div>
+
+            <div class="card overflow-hidden mb-10">
+                <div class="flex bg-slate-50 border-b">
+                    <button onclick="setTab('c')" id="tab-c" class="flex-1 py-4 font-black transition-all border-b-2 border-indigo-600 text-indigo-600 bg-white">المناديب</button>
+                    <button onclick="setTab('h')" id="tab-h" class="flex-1 py-4 font-black transition-all text-slate-400 border-b-2 border-transparent">السجل</button>
+                </div>
+                <div id="tabContent-c" class="p-4">
+                    <input type="text" id="searchInput" oninput="renderCouriers(this.value)" placeholder="بحث باسم المندوب..." class="w-full border-2 border-slate-100 rounded-xl p-3 mb-6 outline-none focus:border-indigo-500 font-bold">
+                    <div id="couriersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+                <div id="tabContent-h" class="hidden p-0">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-slate-50 border-b">
+                                <tr><th class="p-4">التاريخ</th><th class="p-4">المندوب</th><th class="p-4">المبلغ</th></tr>
+                            </thead>
+                            <tbody id="historyTable" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Courier -->
+    <div id="courierModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center z-[100] p-4">
+        <div class="card w-full max-w-md p-6">
+            <h3 class="text-xl font-black mb-6">إضافة مندوب جديد</h3>
+            <form onsubmit="saveCourier(event)" class="space-y-4">
+                <input type="text" id="cName" placeholder="الاسم" required class="w-full border p-4 rounded-xl font-bold bg-slate-50">
+                <input type="text" id="cIqama" placeholder="رقم الإقامة" required class="w-full border p-4 rounded-xl font-bold bg-slate-50">
+                <input type="tel" id="cPhone" placeholder="الجوال" required class="w-full border p-4 rounded-xl font-bold bg-slate-50">
+                <button type="submit" class="w-full btn-primary py-4 rounded-xl font-black">حفظ</button>
+                <button type="button" onclick="toggleModal('courierModal')" class="w-full text-slate-400 text-sm">إلغاء</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Loan/Pay -->
+    <div id="actionModal" class="fixed inset-0 bg-slate-900/60 hidden flex items-center justify-center z-[100] p-4">
+        <div class="card w-full max-w-md p-6">
+            <h3 id="actionTitle" class="text-xl font-black mb-6"></h3>
+            <form onsubmit="handleAction(event)" class="space-y-4">
+                <input type="hidden" id="actionType">
+                <select id="actionCourier" required class="w-full border p-4 rounded-xl font-bold bg-slate-50"></select>
+                <input type="number" id="actionAmount" placeholder="0.00" step="0.01" required class="w-full border p-6 rounded-2xl text-center font-black text-3xl text-indigo-600">
+                <button type="submit" class="w-full btn-primary py-4 rounded-xl font-black">تأكيد</button>
+                <button type="button" onclick="toggleModal('actionModal')" class="w-full text-slate-400 text-sm">إلغاء</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, addDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // إعدادات افتراضية لضمان عدم التعليق في حال عدم وجود متغيرات بيئية
+        const defaultAppId = 'razan-logistics-v2';
+        const dummyConfig = { apiKey: "none", authDomain: "none", projectId: "none" };
+
+        let db, auth, appId;
+        let state = { user: null, couriers: [], transactions: [], activeAgingFilter: null };
+
+        async function init() {
+            try {
+                // محاولة جلب الإعدادات من البيئة أو استخدام قيم وهمية
+                const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : dummyConfig;
+                appId = typeof __app_id !== 'undefined' ? __app_id : defaultAppId;
+                
+                const app = initializeApp(config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // فحص الجلسة المحفوظة
+                const savedUser = localStorage.getItem('razan_user');
+                if (savedUser) {
+                    state.user = JSON.parse(savedUser);
+                    document.getElementById('loadingScreen').classList.add('hidden');
+                    launchApp();
+                } else {
+                    document.getElementById('loadingScreen').classList.add('hidden');
+                    document.getElementById('loginScreen').classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error("Initialization Error", e);
+                document.getElementById('loadingStatus').innerText = "حدث خطأ في الاتصال بالسيرفر.";
+            }
+        }
+
+        window.handleLogin = (e) => {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value;
+            const p = document.getElementById('loginPass').value;
+            if (u === "admin" && p === "123456") {
+                state.user = { username: "admin", role: "مدير" };
+                localStorage.setItem('razan_user', JSON.stringify(state.user));
+                document.getElementById('loginScreen').classList.add('hidden');
+                launchApp();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        };
+
+        window.handleLogout = () => {
+            localStorage.removeItem('razan_user');
+            location.reload();
+        };
+
+        function launchApp() {
+            document.getElementById('appScreen').classList.remove('hidden');
+            document.getElementById('userNameDisplay').innerText = state.user.username;
+            document.getElementById('userRoleDisplay').innerText = state.user.role;
+            syncData();
+        }
+
+        function syncData() {
+            // مزامنة المناديب
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'couriers'), (s) => {
+                state.couriers = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                updateUI();
+            });
+            // مزامنة العمليات
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), (s) => {
+                state.transactions = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => b.at - a.at);
+                updateUI();
+            });
+        }
+
+        function updateUI() {
+            calculateAging();
+            renderCouriers();
+            renderHistory();
+            updateStats();
+        }
+
+        function calculateAging() {
+            const now = Date.now();
+            let safe = 0, warning = 0, critical = 0;
+            state.couriers.forEach(c => {
+                if (c.balance <= 0) { c.agingCategory = 'none'; return; }
+                const txs = state.transactions.filter(t => t.cid === c.id && t.type === 'pay');
+                const lastAt = txs.length ? txs[0].at : (c.at || now);
+                const days = (now - lastAt) / (1000*60*60*24);
+                if (days > 60) { critical += c.balance; c.agingCategory = 'critical'; }
+                else if (days > 30) { warning += c.balance; c.agingCategory = 'warning'; }
+                else { safe += c.balance; c.agingCategory = 'safe'; }
+            });
+            document.getElementById('agingSafeVal').innerText = Math.round(safe) + " ريال";
+            document.getElementById('agingWarningVal').innerText = Math.round(warning) + " ريال";
+            document.getElementById('agingCriticalVal').innerText = Math.round(critical) + " ريال";
+        }
+
+        window.renderCouriers = (query = '') => {
+            const grid = document.getElementById('couriersGrid');
+            grid.innerHTML = '';
+            const q = query.toLowerCase();
+            let filtered = state.couriers.filter(c => c.name.includes(q) || c.iqama.includes(q));
+            if (state.activeAgingFilter) filtered = filtered.filter(c => c.agingCategory === state.activeAgingFilter);
+
+            filtered.forEach(c => {
+                const div = document.createElement('div');
+                div.className = `card p-4 border-r-4 ${c.agingCategory === 'critical' ? 'border-rose-500' : c.agingCategory === 'warning' ? 'border-amber-500' : 'border-emerald-500'}`;
+                div.innerHTML = `
+                    <div class="flex justify-between mb-2">
+                        <span class="font-black text-sm">${c.name}</span>
+                        <span class="font-black text-indigo-600">${Math.round(c.balance)} SR</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400">🆔 ${c.iqama}</div>
+                `;
+                grid.appendChild(div);
+            });
+        };
+
+        window.saveCourier = async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('cName').value,
+                iqama: document.getElementById('cIqama').value,
+                phone: document.getElementById('cPhone').value,
+                balance: 0, at: Date.now()
+            };
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'couriers'), data);
+            toggleModal('courierModal');
+            e.target.reset();
+        };
+
+        window.openAction = (type) => {
+            document.getElementById('actionTitle').innerText = type === 'loan' ? 'تسجيل سلفة' : 'تسجيل سداد';
+            document.getElementById('actionType').value = type;
+            const select = document.getElementById('actionCourier');
+            select.innerHTML = '<option value="">اختر المندوب...</option>';
+            state.couriers.forEach(c => select.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+            toggleModal('actionModal');
+        };
+
+        window.handleAction = async (e) => {
+            e.preventDefault();
+            const cid = document.getElementById('actionCourier').value;
+            const amt = parseFloat(document.getElementById('actionAmount').value);
+            const type = document.getElementById('actionType').value;
+            const courier = state.couriers.find(c => c.id === cid);
+            const newBal = type === 'loan' ? courier.balance + amt : courier.balance - amt;
+            
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'couriers', cid), { balance: newBal });
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), {
+                cid, amount: amt, type, at: Date.now(), by: state.user.username,
+                date: new Date().toLocaleDateString('ar-EG')
+            });
+            toggleModal('actionModal');
+            e.target.reset();
+        };
+
+        window.renderHistory = () => {
+            const table = document.getElementById('historyTable');
+            table.innerHTML = '';
+            state.transactions.slice(0, 20).forEach(t => {
+                const c = state.couriers.find(i => i.id === t.cid);
+                table.innerHTML += `<tr>
+                    <td class="p-4 text-slate-400">${t.date}</td>
+                    <td class="p-4 font-bold">${c ? c.name : '---'}</td>
+                    <td class="p-4 font-black ${t.type === 'loan' ? 'text-rose-500' : 'text-emerald-500'}">${t.amount}</td>
+                </tr>`;
+            });
+        };
+
+        window.updateStats = () => {
+            let total = 0; state.couriers.forEach(c => total += c.balance);
+            document.getElementById('totalBal').innerText = Math.round(total) + " ريال";
+            document.getElementById('totalC').innerText = state.couriers.length;
+        };
+
+        window.filterByAging = (cat) => {
+            state.activeAgingFilter = cat;
+            renderCouriers();
+            document.getElementById('clearAgingFilter').classList.toggle('hidden', !cat);
+        };
+
+        window.toggleModal = (id) => document.getElementById(id).classList.toggle('hidden');
+        window.setTab = (t) => {
+            document.getElementById('tabContent-c').classList.toggle('hidden', t !== 'c');
+            document.getElementById('tabContent-h').classList.toggle('hidden', t !== 'h');
+        };
+
+        window.onload = init;
+    </script>
+</body>
+</html>
